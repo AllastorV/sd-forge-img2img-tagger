@@ -1,4 +1,4 @@
-"""img2img inline WD14 tagger: toprow button -> tag init image -> append to prompt."""
+"""img2img inline auto-tagger/captioner: WD14 tags or Florence-2 NL caption -> prompt."""
 import sys
 from pathlib import Path
 
@@ -13,6 +13,11 @@ try:
 except Exception as _imp_err:  # noqa: BLE001 — keep the extension alive if import fails
     wd14_onnx = None
     print(f"[WD14 img2img] failed to import wd14_onnx: {_imp_err}")
+try:
+    import florence_caption  # noqa: E402
+except Exception as _cap_err:  # noqa: BLE001
+    florence_caption = None
+    print(f"[WD14 img2img] failed to import florence_caption: {_cap_err}")
 
 _state = {"pending_canvas": False, "prompt": None, "image": None}
 
@@ -49,6 +54,20 @@ def _run_tagging(image, threshold, include_char):
         return gr.update(), f"WD14 error: {e}"
 
 
+def _run_caption(image, task):
+    if florence_caption is None:
+        return gr.update(), "Florence: module not loaded (see console)"
+    if image is None:
+        return gr.update(), "Florence: no image loaded"
+    try:
+        text = florence_caption.get_captioner().caption(image, task)
+        # Replace mode: overwrite the prompt with the natural-language caption.
+        return gr.update(value=text), "Florence: caption written"
+    except Exception as e:  # noqa: BLE001
+        print(f"[WD14 img2img] caption error: {e}")
+        return gr.update(), f"Florence error: {e}"
+
+
 class WD14Script(scripts.Script):
     def title(self):
         return "WD14 img2img Tagger"
@@ -59,10 +78,16 @@ class WD14Script(scripts.Script):
     def ui(self, is_img2img):
         if not is_img2img:
             return []
-        with gr.Accordion("\U0001f3f7️ WD14 Tagger", open=False):
+        with gr.Accordion("\U0001f3f7️ Auto Tagger / Caption", open=False):
             run_btn = gr.Button("Tag → Prompt", elem_id="wd14_i2i_run", variant="secondary")
             threshold = gr.Slider(0.0, 1.0, value=0.35, step=0.01, label="Threshold")
             include_char = gr.Checkbox(value=True, label="Include character tags")
+            caption_btn = gr.Button("Caption → Prompt", elem_id="florence_i2i_run", variant="secondary")
+            caption_task = gr.Dropdown(
+                choices=["<CAPTION>", "<DETAILED_CAPTION>", "<MORE_DETAILED_CAPTION>"],
+                value="<MORE_DETAILED_CAPTION>",
+                label="Caption detail",
+            )
             status = gr.HTML("")
         if _state["prompt"] is not None and _state["image"] is not None:
             run_btn.click(
@@ -70,6 +95,11 @@ class WD14Script(scripts.Script):
                 inputs=[_state["image"], threshold, include_char],
                 outputs=[_state["prompt"], status],
             )
+            caption_btn.click(
+                fn=_run_caption,
+                inputs=[_state["image"], caption_task],
+                outputs=[_state["prompt"], status],
+            )
         else:
             print("[WD14 img2img] WARN: prompt/image components not captured")
-        return [run_btn, threshold, include_char, status]
+        return [run_btn, threshold, include_char, caption_btn, caption_task, status]
