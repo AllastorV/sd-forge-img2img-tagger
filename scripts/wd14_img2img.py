@@ -5,8 +5,14 @@ from pathlib import Path
 import gradio as gr
 from modules import scripts, script_callbacks
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # import sibling wd14_onnx
-import wd14_onnx  # noqa: E402
+_scripts_dir = str(Path(__file__).resolve().parent)
+if _scripts_dir not in sys.path:                      # guard against duplicate inserts
+    sys.path.insert(0, _scripts_dir)
+try:
+    import wd14_onnx  # noqa: E402
+except Exception as _imp_err:  # noqa: BLE001 — keep the extension alive if import fails
+    wd14_onnx = None
+    print(f"[WD14 img2img] failed to import wd14_onnx: {_imp_err}")
 
 _state = {"pending_canvas": False, "prompt": None, "image": None}
 
@@ -29,6 +35,8 @@ script_callbacks.on_after_component(_on_after_component)
 
 
 def _run_tagging(image, threshold, include_char, current_prompt):
+    if wd14_onnx is None:
+        return gr.update(), "WD14: module not loaded (see console)"
     if image is None:
         return gr.update(), "WD14: no image loaded"
     try:
