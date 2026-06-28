@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+from functools import lru_cache
 import numpy as np
 from PIL import Image
 
@@ -75,3 +76,44 @@ def preprocess(pil, size):
     resized = cv2.resize(pad, (size, size), interpolation=interp)
     bgr = resized[:, :, ::-1].astype(np.float32)  # RGB -> BGR, keep 0-255
     return np.expand_dims(bgr, 0)
+
+
+class Tagger:
+    def __init__(self):
+        self._session = None
+        self._names = None
+        self._cats = None
+        self._size = 448
+        self._input_name = None
+        self._output_name = None
+
+    def _ensure_loaded(self):
+        if self._session is not None:
+            return
+        from huggingface_hub import hf_hub_download
+        import onnxruntime as ort
+        model_path = hf_hub_download(MODEL_REPO, "model.onnx")
+        csv_path = hf_hub_download(MODEL_REPO, "selected_tags.csv")
+        self._names, self._cats = load_labels(csv_path)
+        self._session = ort.InferenceSession(
+            model_path, providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
+        )
+        inp = self._session.get_inputs()[0]
+        dim = inp.shape[1] if len(inp.shape) >= 2 else None
+        self._size = dim if isinstance(dim, int) else 448
+        self._input_name = inp.name
+        self._output_name = self._session.get_outputs()[0].name
+
+    def tag(self, pil, threshold=0.35, include_char=True):
+        self._ensure_loaded()
+        x = preprocess(pil, self._size)
+        probs = self._session.run([self._output_name], {self._input_name: x})[0][0]
+        probs = np.asarray(probs, dtype=np.float32)
+        if float(probs.min()) < 0.0 or float(probs.max()) > 1.0:
+            probs = 1.0 / (1.0 + np.exp(-probs))  # logits -> sigmoid (defensive)
+        return filter_tags(probs, self._names, self._cats, threshold, include_char)
+
+
+@lru_cache(maxsize=1)
+def get_tagger():
+    return Tagger()
