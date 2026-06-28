@@ -100,7 +100,7 @@ Restart Forge. Models download automatically on first use (WD14 ~1.2 GB, Florenc
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 cavas
+[MIT](LICENSE)
 
 ---
 
