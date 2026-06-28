@@ -17,8 +17,11 @@ class Captioner:
             return
         import torch
         from transformers import AutoModelForCausalLM, AutoProcessor
+        # attn_implementation="eager": Florence-2's remote code predates transformers'
+        # SDPA dispatch (it lacks `_supports_sdpa`); eager avoids that init path.
         self._model = AutoModelForCausalLM.from_pretrained(
-            MODEL_REPO, trust_remote_code=True, torch_dtype=torch.float32
+            MODEL_REPO, trust_remote_code=True, dtype=torch.float32,
+            attn_implementation="eager",
         )
         self._processor = AutoProcessor.from_pretrained(
             MODEL_REPO, trust_remote_code=True
@@ -33,12 +36,16 @@ class Captioner:
         input_ids = inputs["input_ids"].to(device)
         pixel_values = inputs["pixel_values"].to(device, dtype)
         with torch.no_grad():
+            # use_cache=False: Florence-2's remote prepare_inputs_for_generation expects
+            # the legacy tuple cache; transformers 4.56 passes a Cache object that breaks
+            # it. Disabling the kv-cache keeps past_key_values None and avoids that path.
             generated_ids = self._model.generate(
                 input_ids=input_ids,
                 pixel_values=pixel_values,
                 max_new_tokens=1024,
                 num_beams=3,
                 do_sample=False,
+                use_cache=False,
             )
         text = self._processor.batch_decode(generated_ids, skip_special_tokens=False)[0]
         parsed = self._processor.post_process_generation(
