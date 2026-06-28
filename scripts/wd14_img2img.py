@@ -34,7 +34,7 @@ def _on_after_component(component, **kwargs):
 script_callbacks.on_after_component(_on_after_component)
 
 
-def _run_tagging(image, threshold, include_char, current_prompt):
+def _run_tagging(image, threshold, include_char):
     if wd14_onnx is None:
         return gr.update(), "WD14: module not loaded (see console)"
     if image is None:
@@ -42,8 +42,8 @@ def _run_tagging(image, threshold, include_char, current_prompt):
     try:
         pairs = wd14_onnx.get_tagger().tag(image, float(threshold), bool(include_char))
         tags = wd14_onnx.format_tags(pairs)
-        new_prompt = wd14_onnx.build_prompt(current_prompt or "", tags)
-        return gr.update(value=new_prompt), f"WD14: added {len(pairs)} tags"
+        # Replace mode: overwrite the prompt with the fresh tags.
+        return gr.update(value=tags), f"WD14: wrote {len(pairs)} tags"
     except Exception as e:  # noqa: BLE001
         print(f"[WD14 img2img] error: {e}")
         return gr.update(), f"WD14 error: {e}"
@@ -67,7 +67,7 @@ class WD14Script(scripts.Script):
         if _state["prompt"] is not None and _state["image"] is not None:
             run_btn.click(
                 fn=_run_tagging,
-                inputs=[_state["image"], threshold, include_char, _state["prompt"]],
+                inputs=[_state["image"], threshold, include_char],
                 outputs=[_state["prompt"], status],
             )
         else:

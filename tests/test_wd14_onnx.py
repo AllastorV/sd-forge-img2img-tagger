@@ -36,13 +36,6 @@ def test_format_underscore_and_paren_escape():
     assert out == r"long hair, kenshin \(character\), ^_^"
 
 
-def test_build_prompt_append():
-    assert w.build_prompt("masterpiece", "1girl, solo") == "masterpiece, 1girl, solo"
-    assert w.build_prompt("", "1girl") == "1girl"
-    assert w.build_prompt("a,", "b") == "a, b"
-    assert w.build_prompt("x", "") == "x"
-
-
 def test_preprocess_shape_dtype_range():
     img = Image.new("RGB", (100, 60), (10, 20, 30))
     x = w.preprocess(img, 448)

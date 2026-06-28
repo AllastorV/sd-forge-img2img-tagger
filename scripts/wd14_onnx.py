@@ -51,15 +51,6 @@ def format_tags(pairs):
     return ", ".join(formatted)
 
 
-def build_prompt(current, tags):
-    current = current or ""
-    if not tags:
-        return current
-    if current.strip():
-        return current.rstrip().rstrip(",") + ", " + tags
-    return tags
-
-
 def preprocess(pil, size):
     """PIL -> ndarray (1,size,size,3) float32 BGR 0-255, white square pad."""
     import cv2
