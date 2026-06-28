@@ -1,45 +1,111 @@
-# WD14 + Florence img2img Inline Tagger/Captioner (Forge Classic Neo)
+<div align="center">
 
-Adds two buttons to the img2img toprow (next to "Apply styles"):
-- 🏷️ **WD14** — booru-style tags (`SmilingWolf/wd-eva02-large-tagger-v3`, ONNX).
-- 💬 **Florence-2** — natural-language caption (`microsoft/Florence-2-large`), ideal for Flux-style models.
+# 🏷️ SD Forge img2img Tagger & Captioner 💬
 
-Both **replace** the img2img prompt with the result.
+### One-click **WD14 booru tagging** + **Florence-2 natural-language captioning** — right inside the img2img toprow.
 
-## Usage
-1. img2img → load an image into the init-image canvas.
-2. Click 🏷️ (WD14 tags) or 💬 (Florence caption) in the toprow — or use the
-   **Tag → Prompt** / **Caption → Prompt** buttons inside the
-   "🏷️ Auto Tagger / Caption" accordion.
-3. The prompt is replaced with the result.
+A lightweight [Stable Diffusion WebUI **Forge**](https://github.com/Haoming02/sd-webui-forge-classic) extension that turns any loaded img2img image into a prompt — booru tags for anime/LoRA workflows, or rich natural-language captions for **Flux**-style models — with a single button.
 
-## WD14 tags (🏷️)
-- Settings: **Threshold** (default 0.35), **Include character tags** (default on; rating always excluded).
-- Format: underscores→spaces, escaped parens (`\(` `\)`); pure emoticons (e.g. `^_^`) keep underscores.
+<!-- Replace OWNER with your GitHub username before/after publishing -->
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Forge](https://img.shields.io/badge/SD%20WebUI-Forge%20Classic%20Neo-8A2BE2)
+![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-GPU-005CED?logo=onnx&logoColor=white)
+![Transformers](https://img.shields.io/badge/%F0%9F%A4%97%20Transformers-4.56-FFD21E)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
-## Florence-2 caption (💬)
-- **Caption detail** dropdown: `<CAPTION>` / `<DETAILED_CAPTION>` / `<MORE_DETAILED_CAPTION>` (default).
-- Model loads on CPU and shuttles to GPU per caption, then frees VRAM (8 GB-friendly).
-- Compatible with transformers 4.56 via `attn_implementation="eager"` + `use_cache=False`.
+</div>
 
-## Requirements
-Already present in the Forge Neo venv: onnxruntime, huggingface_hub, opencv, numpy,
-Pillow, torch, transformers. First WD14 click downloads ~1.2 GB; first Florence click
-downloads ~1.5 GB to the HuggingFace cache.
+---
 
-## Notes
-- Both tools are independent of the separate wd14-tagger tab extension.
-- Toprow buttons are re-inserted on UI re-render via a MutationObserver (survive tab
-  switches / theme re-renders).
+## ✨ Features
 
-## Tests
-- `venv\Scripts\python.exe tests\test_wd14_onnx.py` — WD14 pure logic (fast, no model).
-- `venv\Scripts\python.exe tests\test_florence_caption.py` — Florence task validation (fast, no model).
-- `venv\Scripts\python.exe tests\test_integration_smoke.py` — WD14, downloads model.
-- `venv\Scripts\python.exe tests\test_florence_smoke.py` — Florence, downloads model.
+- 🏷️ **WD14 tagging** — booru-style tags via [`SmilingWolf/wd-eva02-large-tagger-v3`](https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3) (ONNX, GPU-accelerated). Perfect for anime prompts and **LoRA dataset** tagging.
+- 💬 **Florence-2 captioning** — natural-language descriptions via [`microsoft/Florence-2-large`](https://huggingface.co/microsoft/Florence-2-large). Ideal for **Flux**, SD3, and other models that prefer prose over tags.
+- ⚡ **Two toprow buttons**, right next to *Apply styles* — no tab switching, no copy-paste.
+- 🎚️ **Tunable** — WD14 confidence threshold + character-tag toggle; three caption detail levels (`<CAPTION>` / `<DETAILED_CAPTION>` / `<MORE_DETAILED_CAPTION>`).
+- 🧠 **8 GB-VRAM friendly** — Florence-2 lives on CPU and shuttles to the GPU only during inference, freeing VRAM for your checkpoint (even Flux).
+- 📌 **Persistent buttons** — a `MutationObserver` re-injects the toolbar buttons across UI re-renders and theme reloads, so they never vanish.
 
-## Files
-- `scripts/wd14_onnx.py` — WD14 ONNX inference (load, preprocess, tag, format).
-- `scripts/florence_caption.py` — Florence-2 captioner (CPU-resident, GPU-shuttle).
-- `scripts/wd14_img2img.py` — webui integration (component capture, accordion UI, wiring).
-- `javascript/wd14_button.js` — toprow button injection + MutationObserver persistence.
+---
+
+## 🧩 Compatibility — built for **Forge Classic Neo**
+
+> ✅ **Developed and verified on [Stable Diffusion WebUI Forge — Classic *Neo*](https://github.com/Haoming02/sd-webui-forge-classic).**
+
+This extension targets the **Neo** branch specifically and works where many older WD14/captioner extensions break:
+
+| Component | Verified |
+|-----------|----------|
+| **Forge** | Classic **Neo** branch |
+| **Python** | 3.13 (3.10+ compatible) |
+| **PyTorch** | 2.11 + CUDA |
+| **transformers** | **4.56** |
+
+**Why it matters:** Forge Neo replaced the legacy img2img image widget with **`ForgeCanvas`** and ships **transformers 4.56**, which break the usual integrations. This extension:
+- reads the init image through the `ForgeCanvas` API (no fragile `elem_id` assumptions), and
+- ships the two-line Florence-2 compatibility shim for transformers 4.56 (`attn_implementation="eager"` + `use_cache=False`) so captioning actually runs instead of crashing on `_supports_sdpa` / cache errors.
+
+---
+
+## 📦 Installation
+
+```bash
+cd sd-webui-forge-classic-neo/extensions
+git clone https://github.com/OWNER/sd-forge-img2img-tagger.git
+```
+
+Restart Forge. Models download automatically on first use (WD14 ~1.2 GB, Florence-2 ~1.5 GB → HuggingFace cache).
+
+> Requires packages already present in the Forge venv: `onnxruntime`, `huggingface_hub`, `transformers`, `torch`, `opencv`, `numpy`, `Pillow`.
+
+---
+
+## 🚀 Usage
+
+1. Open the **img2img** tab and load an image into the canvas.
+2. In the toprow you'll see **[📋] [🏷️] [💬]**:
+   - **🏷️** → WD14 booru tags
+   - **💬** → Florence-2 natural-language caption
+3. The prompt is **replaced** with the result. (Settings live in the *🏷️ Auto Tagger / Caption* accordion.)
+
+| Button | Output | Best for |
+|--------|--------|----------|
+| 🏷️ WD14 | `1girl, long hair, looking at viewer, ...` | anime models, LoRA datasets, booru prompts |
+| 💬 Florence-2 | `A young woman with long hair stands in a sunlit room, ...` | Flux, SD3, photoreal, descriptive prompts |
+
+---
+
+## ⚙️ Settings
+
+**WD14** — *Threshold* (default `0.35`) · *Include character tags* (on; rating tags always excluded). Tags are SD-formatted: `underscores → spaces`, escaped parens `\(` `\)`, emoticons preserved.
+
+**Florence-2** — *Caption detail* dropdown: `<CAPTION>` (short) · `<DETAILED_CAPTION>` (medium) · `<MORE_DETAILED_CAPTION>` (long, default).
+
+---
+
+## 🎯 Use cases
+
+- **Flux / SD3 prompting** — generate rich natural-language prompts from a reference image.
+- **LoRA / fine-tune dataset captioning** — tag or caption training images without leaving Forge.
+- **Prompt reverse-engineering** — recover a usable prompt from any picture.
+
+---
+
+## 🙏 Credits
+
+- [SmilingWolf](https://huggingface.co/SmilingWolf) — WD EVA02-Large Tagger v3
+- [Microsoft](https://huggingface.co/microsoft/Florence-2-large) — Florence-2
+- [Haoming02](https://github.com/Haoming02/sd-webui-forge-classic) — SD WebUI Forge Classic / Neo
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 cavas
+
+---
+
+<div align="center">
+
+<sub><b>Keywords:</b> stable diffusion · sd webui forge · forge classic neo · wd14 tagger · wd-eva02 · florence-2 · image captioning · img2img · auto tagging · booru tags · flux prompt · lora dataset captioning · onnx · gradio extension</sub>
+
+</div>

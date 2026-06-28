@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+.superpowers/
+DESIGN*.md
+PLAN*.md
+tests/
+task-*-report.md

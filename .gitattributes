@@ -1,0 +1,4 @@
+# Normalize line endings, keep CRLF noise out of diffs
+* text=auto eol=lf
+*.png binary
+*.jpg binary
