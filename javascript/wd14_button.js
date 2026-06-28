@@ -5,6 +5,7 @@
     const existing = app.querySelector("#" + id);
     if (existing) return existing;
     if (!afterEl) return null;
+    if (!afterEl.parentNode) return null;       // anchor detached mid-rerender; retry next tick
     const btn = document.createElement("button");
     btn.id = id;
     btn.className = afterEl.className;          // match neighbour ToolButton styling
