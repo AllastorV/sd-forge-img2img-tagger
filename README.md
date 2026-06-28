@@ -1,40 +1,45 @@
-# WD14 img2img Inline Tagger (Forge Classic Neo)
+# WD14 + Florence img2img Inline Tagger/Captioner (Forge Classic Neo)
 
-Adds a 🏷️ button to the img2img toprow (next to "Apply styles"). Click it to tag the
-loaded init image with WD14 (`SmilingWolf/wd-eva02-large-tagger-v3`, ONNX) and
-append the tags to the img2img prompt.
+Adds two buttons to the img2img toprow (next to "Apply styles"):
+- 🏷️ **WD14** — booru-style tags (`SmilingWolf/wd-eva02-large-tagger-v3`, ONNX).
+- 💬 **Florence-2** — natural-language caption (`microsoft/Florence-2-large`), ideal for Flux-style models.
+
+Both **replace** the img2img prompt with the result.
 
 ## Usage
 1. img2img → load an image into the init-image canvas.
-2. Click the 🏷️ button in the toprow (or the **Tag → Prompt** button inside the
-   "🏷️ WD14 Tagger" accordion).
-3. Tags are appended to the positive prompt.
+2. Click 🏷️ (WD14 tags) or 💬 (Florence caption) in the toprow — or use the
+   **Tag → Prompt** / **Caption → Prompt** buttons inside the
+   "🏷️ Auto Tagger / Caption" accordion.
+3. The prompt is replaced with the result.
 
-## Settings (img2img → "🏷️ WD14 Tagger" accordion)
-- **Threshold** — min confidence, default 0.35.
-- **Include character tags** — default on. Rating tags are always excluded.
+## WD14 tags (🏷️)
+- Settings: **Threshold** (default 0.35), **Include character tags** (default on; rating always excluded).
+- Format: underscores→spaces, escaped parens (`\(` `\)`); pure emoticons (e.g. `^_^`) keep underscores.
+
+## Florence-2 caption (💬)
+- **Caption detail** dropdown: `<CAPTION>` / `<DETAILED_CAPTION>` / `<MORE_DETAILED_CAPTION>` (default).
+- Model loads on CPU and shuttles to GPU per caption, then frees VRAM (8 GB-friendly).
+- Compatible with transformers 4.56 via `attn_implementation="eager"` + `use_cache=False`.
 
 ## Requirements
 Already present in the Forge Neo venv: onnxruntime, huggingface_hub, opencv, numpy,
-Pillow. First click downloads ~1.2 GB model to the HuggingFace cache.
+Pillow, torch, transformers. First WD14 click downloads ~1.2 GB; first Florence click
+downloads ~1.5 GB to the HuggingFace cache.
 
-### GPU note
-The extension requests `CUDAExecutionProvider` with CPU fallback. Inside Forge,
-torch loads the CUDA runtime first, so the ONNX session can use the GPU. If it falls
-back to CPU (tagging takes a few seconds instead of <1s), the onnxruntime CUDA/cuDNN
-DLLs for your CUDA version are not on PATH — CPU still works, just slower.
-
-## Behavior
-- Tags: general + character (rating excluded). Format: underscores→spaces, escaped
-  parens (`\(` `\)`); pure emoticons (e.g. `^_^`) keep underscores.
-- Write mode: **append** to the existing prompt (`, ` separator).
-- Independent of the separate wd14-tagger tab extension.
+## Notes
+- Both tools are independent of the separate wd14-tagger tab extension.
+- Toprow buttons are re-inserted on UI re-render via a MutationObserver (survive tab
+  switches / theme re-renders).
 
 ## Tests
-- `venv\Scripts\python.exe tests\test_wd14_onnx.py` — pure logic (fast, no model).
-- `venv\Scripts\python.exe tests\test_integration_smoke.py` — downloads model, smoke run.
+- `venv\Scripts\python.exe tests\test_wd14_onnx.py` — WD14 pure logic (fast, no model).
+- `venv\Scripts\python.exe tests\test_florence_caption.py` — Florence task validation (fast, no model).
+- `venv\Scripts\python.exe tests\test_integration_smoke.py` — WD14, downloads model.
+- `venv\Scripts\python.exe tests\test_florence_smoke.py` — Florence, downloads model.
 
 ## Files
-- `scripts/wd14_onnx.py` — pure ONNX inference (load, preprocess, tag, format).
+- `scripts/wd14_onnx.py` — WD14 ONNX inference (load, preprocess, tag, format).
+- `scripts/florence_caption.py` — Florence-2 captioner (CPU-resident, GPU-shuttle).
 - `scripts/wd14_img2img.py` — webui integration (component capture, accordion UI, wiring).
-- `javascript/wd14_button.js` — toprow button injection.
+- `javascript/wd14_button.js` — toprow button injection + MutationObserver persistence.
