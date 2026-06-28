@@ -43,6 +43,21 @@ def test_build_prompt_append():
     assert w.build_prompt("x", "") == "x"
 
 
+def test_preprocess_shape_dtype_range():
+    img = Image.new("RGB", (100, 60), (10, 20, 30))
+    x = w.preprocess(img, 448)
+    assert x.shape == (1, 448, 448, 3)
+    assert x.dtype == np.float32
+    assert 0.0 <= float(x.min()) and float(x.max()) <= 255.0
+
+
+def test_preprocess_pads_with_white():
+    # tall 2x10 image -> horizontal white padding at the corners
+    img = Image.new("RGB", (2, 10), (0, 0, 0))
+    x = w.preprocess(img, 32)
+    assert float(x[0, 0, 0].max()) == 255.0  # top-left corner is padding -> white
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import numpy as np
+from PIL import Image
 
 MODEL_REPO = "SmilingWolf/wd-eva02-large-tagger-v3"
 GENERAL_CAT = 0
@@ -55,3 +57,21 @@ def build_prompt(current, tags):
     if current.strip():
         return current.rstrip().rstrip(",") + ", " + tags
     return tags
+
+
+def preprocess(pil, size):
+    """PIL -> ndarray (1,size,size,3) float32 BGR 0-255, white square pad."""
+    import cv2
+    rgba = pil.convert("RGBA")
+    canvas = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+    canvas.alpha_composite(rgba)
+    arr = np.asarray(canvas.convert("RGB"), dtype=np.uint8)  # HWC RGB
+    h, wd = arr.shape[:2]
+    side = max(h, wd)
+    pad = np.full((side, side, 3), 255, dtype=np.uint8)
+    y0, x0 = (side - h) // 2, (side - wd) // 2
+    pad[y0:y0 + h, x0:x0 + wd] = arr
+    interp = cv2.INTER_AREA if side > size else cv2.INTER_CUBIC
+    resized = cv2.resize(pad, (size, size), interpolation=interp)
+    bgr = resized[:, :, ::-1].astype(np.float32)  # RGB -> BGR, keep 0-255
+    return np.expand_dims(bgr, 0)
