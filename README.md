@@ -6,8 +6,8 @@
 
 A lightweight [Stable Diffusion WebUI **Forge**](https://github.com/Haoming02/sd-webui-forge-classic) extension that turns any loaded img2img image into a prompt — booru tags for anime/LoRA workflows, or rich natural-language captions for **Flux**-style models — with a single button.
 
-<!-- Replace OWNER with your GitHub username before/after publishing -->
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/AllastorV/sd-forge-img2img-tagger?style=social)](https://github.com/AllastorV/sd-forge-img2img-tagger)
 ![Forge](https://img.shields.io/badge/SD%20WebUI-Forge%20Classic%20Neo-8A2BE2)
 ![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-GPU-005CED?logo=onnx&logoColor=white)
@@ -52,7 +52,7 @@ This extension targets the **Neo** branch specifically and works where many olde
 
 ```bash
 cd sd-webui-forge-classic-neo/extensions
-git clone https://github.com/OWNER/sd-forge-img2img-tagger.git
+git clone https://github.com/AllastorV/sd-forge-img2img-tagger.git
 ```
 
 Restart Forge. Models download automatically on first use (WD14 ~1.2 GB, Florence-2 ~1.5 GB → HuggingFace cache).
